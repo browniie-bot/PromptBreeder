@@ -139,7 +139,7 @@ if second_button:
     st.session_state.calls = st.session_state.evals*st.session_state.generations 
     st.session_state.start_time = time.time()
     st.session_state.running = True
-    co = cohere.Client(api_key=st.session_state.COHERE_API_KEY,  num_workers=st.session_state.evals, max_retries=5, timeout=60) #override the 2 min timeout with 60s. The APIs performance varies heavily. 
+    co = cohere.Client(api_key=st.session_state.COHERE_API_KEY,  max_retries=5, timeout=60) #override the 2 min timeout with 60s. The APIs performance varies heavily. 
     st.session_state.population = init_run(st.session_state.population, co,  st.session_state.evals)
 
     fitness_avg = 0
