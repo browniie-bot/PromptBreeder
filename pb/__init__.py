@@ -41,6 +41,13 @@ def create_population(tp_set: List, mutator_set: List, problem_description: str)
 
     return Population(**data)
 
+def _batch_generate(model: Client, prompts: List[str], **kwargs) -> List[List]:
+    """The SDK no longer has batch_generate: call generate once per prompt, in parallel.
+    Returns, per prompt, the list of generations."""
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(len(prompts), 1)) as executor:
+        futures = [executor.submit(model.generate, prompt=prompt, **kwargs) for prompt in prompts]
+        return [future.result().generations for future in futures]
+
 def init_run(population: Population, model: Client, num_evals: int):
     """ The first run of the population that consumes the prompt_description and 
     creates the first prompt_tasks.
@@ -58,7 +65,7 @@ def init_run(population: Population, model: Client, num_evals: int):
         prompts.append(template)
     
  
-    results = model.batch_generate(prompts)
+    results = _batch_generate(model, prompts)
 
     end_time = time.time()
 
@@ -107,7 +114,7 @@ def _evaluate_fitness(population: Population, model: Client, num_evals: int) -> 
 
     results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(examples)) as executor:
-        future_to_fit = {executor.submit(model.batch_generate, example_batch,  temperature=0): example_batch for example_batch in examples}
+        future_to_fit = {executor.submit(_batch_generate, model, example_batch, temperature=0): example_batch for example_batch in examples}
         for future in concurrent.futures.as_completed(future_to_fit):
             example_batch = future_to_fit[future]  # Get the prompt corresponding to this future
             try:
